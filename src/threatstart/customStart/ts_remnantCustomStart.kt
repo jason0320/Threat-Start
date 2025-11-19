@@ -1,0 +1,238 @@
+package data.threatstart.customStart
+
+import com.fs.starfarer.api.Global
+import com.fs.starfarer.api.campaign.*
+import com.fs.starfarer.api.campaign.econ.MarketAPI
+import com.fs.starfarer.api.campaign.rules.MemKeys
+import com.fs.starfarer.api.campaign.rules.MemoryAPI
+import com.fs.starfarer.api.characters.CharacterCreationData
+import com.fs.starfarer.api.combat.WeaponAPI
+import com.fs.starfarer.api.fleet.FleetMemberType
+import com.fs.starfarer.api.impl.campaign.enc.AbyssalRogueStellarObjectEPEC.setAbyssalDetectedRanges
+import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3
+import com.fs.starfarer.api.impl.campaign.ids.*
+import com.fs.starfarer.api.impl.campaign.intel.FactionCommissionIntel
+import com.fs.starfarer.api.impl.campaign.procgen.StarSystemGenerator.StarSystemType
+import com.fs.starfarer.api.impl.campaign.rulecmd.FireBest
+import com.fs.starfarer.api.impl.campaign.rulecmd.NGCAddStandardStartingScript
+import com.fs.starfarer.api.impl.combat.threat.DisposableThreatFleetManager
+import com.fs.starfarer.api.impl.combat.threat.DisposableThreatFleetManager.createThreatFleet
+import com.fs.starfarer.api.util.Misc
+import exerelin.campaign.ExerelinSetupData
+import exerelin.campaign.PlayerFactionStore
+import exerelin.campaign.customstart.CustomStart
+import exerelin.utilities.StringHelper
+import lunalib.lunaExtensions.getSystemsWithTag
+import org.lazywizard.lazylib.MathUtils
+import second_in_command.SCUtils
+import kotlin.math.roundToInt
+
+
+class ts_remnantCustomStart: CustomStart() {
+    // need to do the following:
+    // have cargo picker to buy cores (should be basically unlimited and uses remnant bucks) - can just copy my old code here
+    // custom production menu to insta produce ships/hulls AND figure out shared market storage for non-markets (wtf??)
+    // setup misc nexus interactions (tutorial text, etc etc bla bla)
+    override fun execute(dialog: InteractionDialogAPI?, memoryMap: MutableMap<String, MemoryAPI>?) {
+        val data = memoryMap!![MemKeys.LOCAL]!!["\$characterData"] as CharacterCreationData
+
+        dialog!!.textPanel.addPara("Note: Currently slightly experimental, may have some odd behavior.")
+        dialog.textPanel.addPara("Start under the Threat faction, being able to access any Fabricator Unit for normal fleet operations.")
+        dialog.textPanel.addPara("As you are starting with a Threat commission, you will likely be hostile to most factions.")
+
+        //data.startingCargo.addCommodity(Commodities.GAMMA_CORE, 3f)
+        //data.startingCargo.addCommodity(Commodities.BETA_CORE, 1f)
+        data.startingCargo.addCrew(Global.getSettings().getHullSpec("revenant").maxCrew.roundToInt() + Global.getSettings().getHullSpec("phantom").maxCrew.roundToInt())
+        data.startingCargo.credits.add(100000f)
+
+        //AddRemoveCommodity.addCommodityGainText(Commodities.GAMMA_CORE, 3, dialog.textPanel)
+        //AddRemoveCommodity.addCommodityGainText(Commodities.BETA_CORE, 1, dialog.textPanel)
+        data.addStartingFleetMember("standoff_unit_Type300", FleetMemberType.SHIP)
+        data.addStartingFleetMember("overseer_unit_Type250", FleetMemberType.SHIP)
+        data.addStartingFleetMember("assault_unit_Type200", FleetMemberType.SHIP)
+        data.addStartingFleetMember("skirmish_unit_Type100", FleetMemberType.SHIP)
+        data.addStartingFleetMember("skirmish_unit_Type101", FleetMemberType.SHIP)
+        data.addStartingFleetMember("revenant_Elite", FleetMemberType.SHIP)
+        data.addStartingFleetMember("phantom_Elite", FleetMemberType.SHIP)
+        ExerelinSetupData.getInstance().freeStart = true
+        ExerelinSetupData.getInstance().randomStartLocation = false
+        PlayerFactionStore.setPlayerFactionIdNGC(Factions.THREAT)
+
+
+        val tempFleet = FleetFactoryV3.createEmptyFleet(PlayerFactionStore.getPlayerFactionIdNGC(), FleetTypes.PATROL_SMALL, null)
+        tempFleet.fleetData.apply {
+            addFleetMember("standoff_unit_Type300")
+            addFleetMember("overseer_unit_Type250")
+            addFleetMember("assault_unit_Type200")
+            addFleetMember("skirmish_unit_Type100")
+            addFleetMember("skirmish_unit_Type101")
+            addFleetMember("revenant_Elite")
+            addFleetMember("phantom_Elite")
+        }
+
+        data.addScript {
+            ->
+            if (Global.getSettings().modManager.isModEnabled("second_in_command")) {
+                var officer = SCUtils.createRandomSCOfficer("sc_automated")
+                officer.increaseLevel(1)
+
+                SCUtils.getPlayerData().addOfficerToFleet(officer)
+                SCUtils.getPlayerData().setOfficerInEmptySlotIfAvailable(officer)
+            }
+            else {
+                var player = Global.getSector().getPlayerPerson()
+                player.stats.setSkillLevel(Skills.AUTOMATED_SHIPS, 2f)
+            }
+
+            val fleet: CampaignFleetAPI = Global.getSector().playerFleet
+            Global.getSector().getFaction(Factions.THREAT).relToPlayer.rel = 100f
+            Global.getSector().memoryWithoutUpdate.set("\$ts_nexusStart", true)
+            val cargo = Global.getSector().playerFleet.cargo
+
+            data.person.stats.addPoints(1)
+            Global.getSector().playerPerson.stats.setSkillLevel("ts_paradeigma", 1f)
+            Global.getSector().playerPerson.memoryWithoutUpdate.set("\$hasThreatDetectionSensorMods", true)
+            Global.getSector().playerPerson.memoryWithoutUpdate.set("\$encounteredThreat", true)
+            Global.getSector().playerPerson.memoryWithoutUpdate.set("\$encounteredWeird", true)
+            NGCAddStandardStartingScript.adjustStartingHulls(fleet)
+
+            fleet.fleetData.ensureHasFlagship()
+            for (member in fleet.fleetData.membersListCopy) {
+                val max = member.repairTracker.maxCR
+                member.repairTracker.cr = max
+                cargo.addCommodity(Commodities.SUPPLIES, member.cargoCapacity*0.7f)
+                cargo.addCommodity(Commodities.FUEL, member.fuelCapacity*0.9f)
+                cargo.addCommodity(Commodities.HEAVY_MACHINERY, member.cargoCapacity*0.1f)
+            }
+            fleet.fleetData.setSyncNeeded()
+            //val stationsystem = Global.getSector().getStarSystem("corvus")
+            var stationsystem = Global.getSector().getStarSystem("ts_deep_space")
+            val station: SectorEntityToken = stationsystem.addCustomEntity("ts_nexusStorage", "Fabricator Global Storage", "station_side05", Factions.NEUTRAL)
+            Misc.setAbandonedStationMarket("ts_nexusStorage", station)
+            station.sensorProfile = 0f
+            station.setInteractionImage("icons", "threatflag")
+            station.market.addIndustry(Industries.SPACEPORT)
+            station.setCircularOrbitPointingDown(stationsystem.center, 0f, 10000f, 9999f)
+
+            if (Global.getSettings().modManager.isModEnabled("aotd_qol")) {
+                val station1: SectorEntityToken = stationsystem.addCustomEntity(
+                    "ts_nexusStation",
+                    "Threat Station",
+                    "station_side05",
+                    Factions.THREAT
+                )
+                val market: MarketAPI = Global.getFactory().createMarket("ts_nexusMarket", "Threat Market", 1)
+                market.factionId = Factions.THREAT
+                market.primaryEntity = station1
+                station1.market = market
+                market.addCondition(Conditions.POPULATION_1)
+                market.addSubmarket(Submarkets.SUBMARKET_OPEN)
+                market.addSubmarket(Submarkets.SUBMARKET_STORAGE)
+                market.addIndustry(Industries.SPACEPORT)
+                market.addIndustry(Industries.POPULATION)
+                market.addTag(Tags.STATION)
+                market.addTag(Tags.MARKET_NO_OFFICER_SPAWN)
+                market.surveyLevel = MarketAPI.SurveyLevel.FULL
+                Global.getSector().economy.addMarket(market, false)
+
+                market.getCommodityData(Commodities.SUPPLIES).addTradeMod(Factions.THREAT, 1500f, 30f)
+                market.getCommodityData(Commodities.FOOD).addTradeMod(Factions.THREAT, 5000f, 30f)
+
+                station1.sensorProfile = 0f
+                station1.setInteractionImage("icons", "threatflag")
+                station1.setCircularOrbitPointingDown(stationsystem.center, 0f, 10000f, 9999f)
+            }
+
+            //station.market.addIndustry(Industries.SPACEPORT)
+
+            //station.market.getSubmarket(Submarkets.SUBMARKET_STORAGE).cargo.addMothballedShip(FleetMemberType.SHIP, "fulgent_Assault", "Engiels")
+            //station.market.getSubmarket(Submarkets.SUBMARKET_STORAGE).cargo.addMothballedShip(FleetMemberType.SHIP, "glimmer_Support", "Gomiel")
+            //station.market.getSubmarket(Submarkets.SUBMARKET_STORAGE).cargo.addMothballedShip(FleetMemberType.SHIP, "glimmer_Support", "Halitosis")
+
+        }
+        data.addScriptBeforeTimePass {
+            val sector = Global.getSector()
+            val system = sector.createStarSystem("Deep Space")
+            system.setProcgen(true)
+            //system.setType(StarSystemType.NEBULA);
+            system.setName("Deep Space") // to get rid of "Star System" at the end of the name
+            system.setOptionalUniqueId("ts_deep_space")
+            system.setType(StarSystemType.DEEP_SPACE)
+            system.addTag(Tags.THEME_HIDDEN)
+            system.addTag(Tags.THEME_SPECIAL)
+            system.addTag(Tags.SYSTEM_ABYSSAL)
+            val w = Global.getSettings().getFloat("sectorWidth")
+            val h = Global.getSettings().getFloat("sectorHeight")
+            system.getLocation().set(-w / 2f + 1300f, -h / 2f + 1100f)
+            val name = "Nameless Rock"
+            val center = system.initNonStarCenter()
+            val planet = system.addPlanet("ts_nameless_rock", center, name, Planets.BARREN, 0f, 150f, 0f, 0f)
+            planet.setDescriptionIdOverride("barren_deep_space")
+            planet.getMarket().addCondition(Conditions.NO_ATMOSPHERE)
+            planet.getMarket().addCondition(Conditions.VERY_COLD)
+            planet.getMarket().addCondition(Conditions.DARK)
+            planet.getMarket().addCondition(Conditions.ORE_RICH)
+            planet.getMarket().addCondition(Conditions.RARE_ORE_RICH)
+            planet.setOrbit(null)
+            planet.setLocation(0f, 0f)
+
+            system.setBackgroundTextureFilename("graphics/backgrounds/background4.jpg")
+            system.autogenerateHyperspaceJumpPoints(true, true, true)
+            setAbyssalDetectedRanges(system);
+            val fleet: CampaignFleetAPI = createThreatFleet(1, 0, 0, DisposableThreatFleetManager.FabricatorEscortStrength.MAXIMUM, null)
+            fleet.memory.unset("\$fidConifgGen")
+            fleet.memory.unset("\$cfai_makeHostile")
+            fleet.memory.unset("\$cfai_makeAggressive")
+            fleet.memory.unset("\$cfai_longPursuit")
+            system.addEntity(fleet)
+            fleet.cargo.addAll(addNexusCargo(fleet))
+
+            Global.getSector().intelManager.addIntel(ts_nexusLocationIntel(), false)
+            FactionCommissionIntel(Global.getSector().getFaction(Factions.THREAT)).missionAccepted()
+            Global.getSector().memoryWithoutUpdate.set("\$nex_startLocation", "ts_nameless_rock")
+
+            val remmy = Global.getSector().getFaction(Factions.THREAT)
+            remmy.isShowInIntelTab = true
+        }
+
+
+        dialog.visualPanel.showFleetInfo(StringHelper.getString("exerelin_ngc", "playerFleet", true), tempFleet, null, null)
+
+        dialog.optionPanel.addOption(StringHelper.getString("done", true), "nex_NGCDone")
+        dialog.optionPanel.addOption(StringHelper.getString("back", true), "nex_NGCStartBack")
+        FireBest.fire(null, dialog, memoryMap, "ExerelinNGCStep4")
+
+    }
+
+
+
+} fun addNexusCargo(nexus: CampaignFleetAPI): CargoAPI { // add cargo to all nexus, undamaged ones get more stuff
+    var mult = 1f
+    val omegaWeaponList = Global.getSettings().allWeaponSpecs.filter { it.hasTag(Tags.OMEGA) }
+    val cargo = Global.getFactory().createCargo(false)
+    cargo.addCommodity(Commodities.GAMMA_CORE, MathUtils.getRandomNumberInRange(8f, 15f)*mult.roundToInt())
+    cargo.addCommodity(Commodities.BETA_CORE, MathUtils.getRandomNumberInRange(5f, 9f)*mult.roundToInt())
+    cargo.addCommodity(Commodities.ALPHA_CORE, MathUtils.getRandomNumberInRange(4f, 7f)*mult.roundToInt())
+    cargo.addCommodity(Commodities.FUEL, MathUtils.getRandomNumberInRange(9000f, 15000f)*mult.roundToInt())
+    cargo.addCommodity(Commodities.SUPPLIES, MathUtils.getRandomNumberInRange(3000f, 5000f)*mult.roundToInt())
+    omegaWeaponList.forEach {
+        if (it.size == WeaponAPI.WeaponSize.SMALL && Math.random() >= 0.83f){
+
+                cargo.addWeapons(it.weaponId, MathUtils.getRandomNumberInRange(1, 3))
+
+        } else if (it.size == WeaponAPI.WeaponSize.MEDIUM && Math.random() >= 0.86f){
+            cargo.addWeapons(it.weaponId, MathUtils.getRandomNumberInRange(1, 2))
+
+        } else if (it.size == WeaponAPI.WeaponSize.LARGE && Math.random() >= 0.90f){
+            cargo.addWeapons(it.weaponId, 1)
+        }
+    }
+    if (Math.random() > 0.97f) cargo.addCommodity(Commodities.OMEGA_CORE, 1f)
+
+
+
+
+
+    return cargo
+
+}

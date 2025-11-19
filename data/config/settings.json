@@ -1,0 +1,17 @@
+
+{
+
+	"plugins":{
+		"ts_remnantStartCombatPlugin":"data.threatstart.customStart.ts_remnantStartCombatPlugin",
+	},  
+
+
+	"graphics":{
+		"icons":{
+		"threatflag":"graphics/factions/threat.png",
+	     },
+	},
+	"ruleCommandPackages":[
+		"data.threatstart.scripts.rulecmd",
+	],	
+}

@@ -1,0 +1,11 @@
+{
+	"starts":[
+		{
+			"id":"ts_remnantStart",
+			"name":"Annihilate",
+			"difficulty":"Very hard",
+      	    "desc":"Abandon humanity and take your chances. Start with the Automated Ships skill and the ability to pilot automated ships, as well as use any Threat Fabricator as a market for restocking and other new fleet-related services.",
+			"className":"data.threatstart.customStart.ts_remnantCustomStart"
+		}
+	]
+}

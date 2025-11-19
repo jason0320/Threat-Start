@@ -1,0 +1,84 @@
+id,trigger,conditions,script,text,options,notes,,,,,,,,
+# nexus custom start interactions,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+ts_nexusOpen,BeginFleetEncounter,"$faction.id == threat
+ts_getFabricator 1
+$global.ts_nexusStart score:10000
+$player.commissionFactionId == threat","ts_nexusStartRulecmd 0
+ShowImageVisual orbital","The Fabricator Unit welcomes you into its graces, allowing you to make use of its services.","0:ts_nexusCargoPicker:Evaluate the Fabricator's cargo
+10:ts_nexusProductionPicker:Request immediate production
+30:ts_nexusStorage:Access the storage network
+50:ts_nexusRepair:Initiate fleet repairs
+70:ts_nexusDeconstructMain:Manage automated hulls
+90:ts_nexusConstructMenu:Consider building a new Fabricator
+100:defaultLeave:Leave",,,,,,,,,,,,,
+ts_nexusDialog1,DialogOptionSelected,$option == ts_nexusCargoPicker,ts_nexusStartRulecmd 1,,,,,,,,,,,,,,,
+ts_nexusDialog2,DialogOptionSelected,$option == ts_nexusProductionPicker,ts_nexusStartRulecmd 2,,,,,,,,,,,,,,,
+ts_nexusDialog3,DialogOptionSelected,$option == ts_nexusStorage,"EndConversation NO_CONTINUE
+ts_nexusStartRulecmd 3",,,,,,,,,,,,,,,
+ts_nexusDialog4,DialogOptionSelected,$option == ts_nexusRepair,ts_nexusStartRulecmd 4,Your $shipOrFleet has been fully repaired at no cost.,,,,,,,,,,,,,,
+ts_nexusDeconstruct1,DialogOptionSelected,$option == ts_nexusDeconstructMain,"ts_nexusStartRulecmd 13
+AddTextSmall ""You may deconstruct automated hulls here, as long as they normally require the Automated Ships skill to recover.""
+AddTextSmall ""Doing so will destroy the ship, but will allow the Threat to use the hull.""
+AddTextSmall ""Access to the faction's weapons, fighters and AI cores (if applicable) will be gained at 50/75/90% collection progress respectively."" highlight",,"0:ts_nexusDeconstruct:Deconstruct automated hulls
+30:ts_nexusRecap:View collection progress
+50:ts_nexusBack:Return
+",,,,,,,,,,,,,
+ts_nexusDeconstruct2,DialogOptionSelected,$option == ts_nexusDeconstruct,ts_nexusStartRulecmd 8,,,,,,,,,,,,,,,
+ts_nexusDeconstruct3,DialogOptionSelected,$option == ts_nexusRecap,ts_nexusStartRulecmd 12,,,,,,,,,,,,,,,
+ts_nexusDialog6,DialogOptionSelected,$option == ts_nexusDeconstructProceed,ts_nexusStartRulecmd 9,,,,,,,,,,,,,,,
+ts_nexusDialog7,DialogOptionSelected,$option == ts_nexusBack,ts_nexusStartRulecmd 5,,,,,,,,,,,,,,,
+ts_nexusDialog8,OpenCommLink,"$faction.id == threat score:10000
+ts_getFabricator 1
+!$entity.isHostile
+$global.ts_nexusStart",ts_nexusStartRulecmd 5,,,,,,,,,,,,,,,
+ts_nexusConstructMenu,DialogOptionSelected,$option == ts_nexusConstructMenu,ts_nexusStartRulecmd 14,"With sufficient materials, you may dispatch a fleet to a target star system to construct a new Fabricator. It will be fully operational 30 days after the fleet arrives. You must have visited the system at least once.
+You may only dispatch one fleet every 90 days.","0:ts_nexusConstruct:Choose a location
+50:ts_nexusBack:Back",,,,,,,,,
+ts_nexusConstruct,DialogOptionSelected,$option == ts_nexusConstruct,ts_nexusStartRulecmd 15,,,,,,,,,,,
+ts_nexusStorage1,MarketPostOpen,$id == ts_nexusStorage score:10000,"$tradeMode = OPEN 0
+FireBest MarketPostDock
+ts_nexusStartRulecmd 6",,,,,,,,,,,,,,,
+ts_nexusStorage2,TradePanelFlavorText,$id == ts_nexusStorage score:1000,,The flow of vast datastores bring with them opportunity. No distance is too great to retrieve a perfect simulacra of vessels and armaments once uploaded.,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+ts_nexusStorage3,PopulateOptions,"$id == ts_nexusStorage score:10000
+$menuState == main",ts_nexusStartRulecmd 7,,,,,,,,,,,,,,,
+ts_nexusComms,DialogOptionSelected,$option == ts_nexusComms,"BeginConversation nex_dissonant
+FireBest PickGreeting
+ts_nexusStartRulecmd 10",,,,,,,,,,,,,,,
+ts_nexusRedirect,DialogOptionSelected,$option == ts_nexusRedirect,"ts_nexusStartRulecmd 11
+ts_nexusStartRulecmd 5",,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+ts_nexusDefenderSkip,DialogOptionSelected,"$option == salExplore score:1000
+ts_getRemnantDefenders 1
+$global.ts_nexusStart
+$player.commissionFactionId == threat","
+ts_getRemnantDefenders 2","A fleet of Threat drones is guarding this object. They don't appear to recognize you yet.
+
+They're currently engaged in an automatic defensive protocol, but you may transmit your IFF code to disengage it.",0:ts_noyeetRemmies:Continue as normal,,,,,,,,,,,,,
+ts_nexusDefenderSkip2,DialogOptionSelected,$option == ts_yeetRemmies,ts_getRemnantDefenders 3,"Your $shipOrFleet chirps out a request with your transponder code, with a request to stand down. Some moments later, the drone defenders process the information and plod away from the wreck in search of a new task.",0:salBeatDefendersContinue:Continue,,,,,,,,,,,,,
+ts_nexusDefenderSkip3,DialogOptionSelected,$option == ts_noyeetRemmies,SalvageDefenderInteraction,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+# raid option,,,,,,,,,,,,,,,,,,
+ts_nexusPartyTimeShow,DialogOptionSelected,$option == ts_nexusPartyTimeShow,ts_nexusStartRulecmd 16,,"0:ts_nexusPartyTimeInit:Accept the request
+30:ts_nexusBack:Go back",,,,,,,,,,,,,
+ts_nexusPartyTimeInit,DialogOptionSelected,$option == ts_nexusPartyTimeInit,ts_nexusStartRulecmd 17,,0:ts_nexusBack:Continue,,,,,,,,,,,,,
+ts_nexusPartyTimeReward,DialogOptionSelected,$option == ts_nexusPartyTimeReward,ts_nexusStartRulecmd 18,,0:ts_nexusBack:Continue,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+ts_nexHistorianOmegaSkip,OpenCommLink,"
+ts_getHistorianOmega 1
+$global.ts_nexusStart score:10000
+$player.commissionFactionId == threat","
+ts_getHistorianOmega 2","A fleet of Remnant drones is intercepting you, but you may transmit your IFF code to disengage it.",0:ts_noyeetOmega:Continue as normal,,,,,,,,,,,,,
+ts_nexHistorianOmegaSkip2,DialogOptionSelected,$option == ts_yeetOmega,ts_getHistorianOmega 3,"Your $shipOrFleet chirps out a request with your transponder code, with a request to stand down. Some moments later, the drone interceptors process the information and plod away in search of a new task.",0:defaultLeave:Continue,,,,,,,,,,,,,
+ts_nexHistorianOmegaSkip3,DialogOptionSelected,$option == ts_noyeetOmega,FireAll Nex_HistorianOmegaHailOpts,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
