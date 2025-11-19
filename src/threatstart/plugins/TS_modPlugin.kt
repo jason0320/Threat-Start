@@ -176,33 +176,36 @@ class TS_modPlugin: BaseModPlugin() {
         override fun runWhilePaused(): Boolean = true
 
         override fun advance(amount: Float) {
-            val sector = Global.getSector()!!
-            val locs = mutableListOf<LocationAPI>()
-            locs += sector.hyperspace
-            locs += sector.starSystems
 
-            for (loc in locs) {
-                for (fleet in loc.fleets) {
-                    if (fleet.faction?.id == Factions.THREAT) {
-                        val mem = fleet.memoryWithoutUpdate
-                        var hasFab = false
-                        if (mem.get(MemFlags.MEMORY_KEY_MAKE_HOSTILE) != null) {
+            if (Global.getSector().memoryWithoutUpdate.getBoolean("\$ts_nexusStart")) {
+                val sector = Global.getSector()!!
+                val locs = mutableListOf<LocationAPI>()
+                locs += sector.hyperspace
+                locs += sector.starSystems
 
-                            mem.unset(MemFlags.FLEET_INTERACTION_DIALOG_CONFIG_OVERRIDE_GEN)
-                            mem.unset(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE)
-                            mem.unset(MemFlags.MEMORY_KEY_MAKE_HOSTILE)
-                            mem.unset(MemFlags.MEMORY_KEY_ALLOW_LONG_PURSUIT)
+                for (loc in locs) {
+                    for (fleet in loc.fleets) {
+                        if (fleet.faction?.id == Factions.THREAT) {
+                            val mem = fleet.memoryWithoutUpdate
+                            var hasFab = false
+                            if (mem.get(MemFlags.MEMORY_KEY_MAKE_HOSTILE) != null) {
 
-                            for (member in fleet.fleetData.membersListCopy) {
-                                val baseHull = member.variant?.hullSpec?.baseHullId
-                                if (baseHull == "fabricator_unit") {
-                                    hasFab = true
+                                mem.unset(MemFlags.FLEET_INTERACTION_DIALOG_CONFIG_OVERRIDE_GEN)
+                                mem.unset(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE)
+                                mem.unset(MemFlags.MEMORY_KEY_MAKE_HOSTILE)
+                                mem.unset(MemFlags.MEMORY_KEY_ALLOW_LONG_PURSUIT)
+
+                                for (member in fleet.fleetData.membersListCopy) {
+                                    val baseHull = member.variant?.hullSpec?.baseHullId
+                                    if (baseHull == "fabricator_unit") {
+                                        hasFab = true
+                                    }
                                 }
-                            }
 
-                            if (hasFab) {
-                                if (fleet.cargo.supplies < 2999f) {
-                                    fleet.cargo.addAll(addNexusCargo(fleet))
+                                if (hasFab) {
+                                    if (fleet.cargo.supplies < 2999f) {
+                                        fleet.cargo.addAll(addNexusCargo(fleet))
+                                    }
                                 }
                             }
                         }
@@ -211,5 +214,4 @@ class TS_modPlugin: BaseModPlugin() {
             }
         }
     }
-
 }
