@@ -12,6 +12,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Commodities
 import com.fs.starfarer.api.impl.campaign.ids.Conditions
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags
 import data.threatstart.customStart.addNexusCargo
+import data.threatstart.customStart.ts_nexusRestocker
 import exerelin.campaign.DiplomacyManager
 import kaysaar.aotd_question_of_loyalty.data.scripts.commision.AoTDCommissionDataManager
 import lunalib.lunaSettings.LunaSettings
@@ -45,6 +46,11 @@ class TS_modPlugin: BaseModPlugin() {
                         }
                     }
                 }
+            }
+
+            if (!Global.getSector().listenerManager.hasListenerOfClass(ts_nexusRestocker::class.java))
+            {
+                Global.getSector().listenerManager.addListener(ts_nexusRestocker())
             }
 
             if (newGame){

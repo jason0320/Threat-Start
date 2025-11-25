@@ -188,6 +188,7 @@ class ts_remnantCustomStart: CustomStart() {
             fleet.cargo.addAll(addNexusCargo(fleet))
 
             Global.getSector().intelManager.addIntel(ts_nexusLocationIntel(), false)
+            Global.getSector().listenerManager.addListener(ts_nexusRestocker())
             FactionCommissionIntel(Global.getSector().getFaction(Factions.THREAT)).missionAccepted()
             Global.getSector().memoryWithoutUpdate.set("\$nex_startLocation", "ts_nameless_rock")
 
