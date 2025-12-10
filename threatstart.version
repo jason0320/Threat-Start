@@ -1,12 +1,12 @@
 {
     "masterVersionFile":"https://raw.githubusercontent.com/jason0320/Threat-Start/main/threatstart.version",
     "modName":"zz Threat Start",
-    "directDownloadURL": "https://github.com/jason0320/Threat-Start/releases/latest/download/zz.Threat.Start-v1.1.7z",
+    "directDownloadURL": "https://github.com/jason0320/Threat-Start/releases/latest/download/zz.Threat.Start-v1.1.1.7z",
     "modVersion":
     {
         "major":1,
         "minor":1,
-        "patch":0
+        "patch":1
     },
 
 }

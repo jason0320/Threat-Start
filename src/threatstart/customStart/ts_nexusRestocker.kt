@@ -31,7 +31,9 @@ class ts_nexusRestocker : EconomyTickListener { // restocks nexii monthly
                         }
                     }
                     if (hasFab) {
-                        fleet.cargo.clear()
+                        if (fleet.cargo != null) {
+                            fleet.cargo.clear()
+                        }
                         fleet.cargo.addAll(addNexusCargo(fleet))
                     }
                 }
